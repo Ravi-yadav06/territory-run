@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard - Territory Run</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container leaderboard-container">
+        <div class="header">
+            <a href="/" class="back-link"><i class="fas fa-arrow-left"></i></a>
+            <h1>Leaderboard</h1>
+        </div>
+        
+        <table id="leaderboardTable">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Runner</th>
+                    <th>Area (m²)</th>
+                    <th>Points</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Populated by JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function loadLeaderboard() {
+            try {
+                const res = await fetch('/api/leaderboard');
+                if (!res.ok) throw new Error('Failed to fetch');
+                const data = await res.json();
+                
+                const tableBody = document.querySelector('#leaderboardTable tbody');
+                tableBody.innerHTML = '';
+                
+                data.forEach((user, index) => {
+                    const row = `
+                        <tr>
+                            <td class="rank">${index + 1}</td>
+                            <td class="username">${user.username}</td>
+                            <td class="area">${Math.round(user.total_area)}</td>
+                            <td class="points">${Math.round(user.points)}</td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        loadLeaderboard();
+    </script>
+
+    <style>
+        .leaderboard-container {
+            max-width: 800px;
+            padding: 2rem;
+            margin: 20px;
+            text-align: left;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--primary);
+            font-size: 1.5rem;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .back-link:hover { transform: translateX(-5px); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Inter', sans-serif;
+        }
+
+        th {
+            text-align: left;
+            padding: 1.2rem;
+            color: var(--gray);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        td {
+            padding: 1.2rem;
+            font-size: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .rank { font-weight: 800; color: var(--primary); font-family: 'Orbitron', sans-serif; }
+        .username { font-weight: 600; color: white; }
+        .area { color: var(--gray); }
+        .points { font-weight: 700; color: var(--primary); }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</body>
+</html>

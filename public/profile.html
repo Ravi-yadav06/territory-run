@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Territory Run</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="profile-layout">
+        <aside class="sidebar">
+            <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Home</a>
+            <div class="user-card">
+                <div class="avatar"><i class="fas fa-user-ninja"></i></div>
+                <h2 id="pUsername">Runner</h2>
+                <p id="pEmail">runner@example.com</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="label">Points</span>
+                    <span class="value" id="pPoints">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Total Area</span>
+                    <span class="value" id="pArea">0</span>m²
+                </div>
+                <div class="stat-box">
+                    <span class="label">Runs</span>
+                    <span class="value" id="pRuns">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Territories</span>
+                    <span class="value" id="pTerritories">0</span>
+                </div>
+            </div>
+
+            <div class="conflicts-card">
+                <h3>Conflicts</h3>
+                <div class="conflict-stats">
+                    <div class="win"><i class="fas fa-crown"></i> <span id="pWins">0</span> Won</div>
+                    <div class="loss"><i class="fas fa-skull"></i> <span id="pLosses">0</span> Lost</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="map-section">
+                <h3>Your Territories</h3>
+                <div id="miniMap"></div>
+            </div>
+
+            <div class="history-section">
+                <h3>Run History</h3>
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Area Gained</th>
+                            <th>Points</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/profile/stats');
+                const { stats, history } = await res.json();
+
+                // Stats
+                document.getElementById('pUsername').innerText = stats.username;
+                document.getElementById('pEmail').innerText = stats.email;
+                document.getElementById('pPoints').innerText = Math.round(stats.points);
+                document.getElementById('pArea').innerText = Math.round(stats.total_area);
+                document.getElementById('pRuns').innerText = stats.total_runs;
+                document.getElementById('pTerritories').innerText = stats.total_territories;
+                document.getElementById('pWins').innerText = stats.conflicts_won;
+                document.getElementById('pLosses').innerText = stats.conflicts_lost;
+
+                // History
+                const tableBody = document.querySelector('#historyTable tbody');
+                history.forEach(run => {
+                    const date = new Date(run.started_at).toLocaleDateString();
+                    const row = `<tr><td>${date}</td><td>${Math.round(run.area)}m²</td><td>+${Math.round(run.earned_points)}</td></tr>`;
+                    tableBody.innerHTML += row;
+                });
+
+                // Mini Map
+                const miniMap = L.map('miniMap').setView([0, 0], 13);
+                L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    subdomains:['mt0','mt1','mt2','mt3']
+                }).addTo(miniMap);
+
+                // Load User Territories
+                const tRes = await fetch('/api/territories');
+                const territories = await tRes.json();
+                const myTerritories = territories.filter(t => t.username === stats.username);
+
+                if (myTerritories.length > 0) {
+                    const group = L.featureGroup();
+                    myTerritories.forEach(t => {
+                        L.geoJSON(t.polygon, { style: { color: '#4ade80', fillOpacity: 0.3 } }).addTo(group);
+                    });
+                    group.addTo(miniMap);
+                    miniMap.fitBounds(group.getBounds());
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        loadProfile();
+    </script>
+
+    <style>
+        body { display: block; overflow-y: auto; height: auto; padding: 20px; }
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .sidebar { background: var(--glass); backdrop-filter: blur(15px); border-radius: 2rem; padding: 2rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .back-link { color: var(--primary); text-decoration: none; font-weight: 600; display: block; margin-bottom: 2rem; }
+        
+        .user-card { text-align: center; margin-bottom: 2.5rem; }
+        .avatar { width: 80px; height: 80px; background: var(--primary); color: var(--dark); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 1.5rem; }
+        .user-card h2 { font-family: 'Orbitron', sans-serif; color: var(--primary); }
+        .user-card p { color: var(--gray); font-size: 0.9rem; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 2.5rem; }
+        .stat-box { background: rgba(255, 255, 255, 0.05); padding: 1.2rem; border-radius: 1.2rem; text-align: center; }
+        .stat-box .label { display: block; font-size: 0.75rem; color: var(--gray); text-transform: uppercase; margin-bottom: 5px; }
+        .stat-box .value { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: white; }
+
+        .conflicts-card h3 { font-size: 0.9rem; text-transform: uppercase; color: var(--gray); margin-bottom: 1rem; }
+        .conflict-stats { display: flex; justify-content: space-around; font-weight: bold; }
+        .win { color: var(--primary); }
+        .loss { color: #f87171; }
+
+        #miniMap { height: 300px; border-radius: 1.5rem; margin-top: 1rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .history-section { margin-top: 2rem; background: var(--glass); backdrop-filter: blur(15px); border-radius: 2rem; padding: 2rem; border: 1px solid rgba(255, 255, 255, 0.1); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+        th { text-align: left; color: var(--gray); padding: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.8rem; }
+        td { padding: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+
+        @media (max-width: 900px) {
+            .profile-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Territory Run - Game</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: block;
+            background: #0f172a;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .user-stats {
+            display: flex;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        .stat-item {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--primary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .nav-links a, .nav-links button {
+            width: 45px;
+            height: 45px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+        }
+
+        .nav-links a:hover, .nav-links button:hover {
+            background: var(--primary);
+            color: var(--dark);
+        }
+
+        .game-controls {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: var(--dark);
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 25px var(--primary-glow);
+            font-family: 'Orbitron', sans-serif;
+            transition: 0.3s;
+        }
+
+        .danger-btn {
+            background: #ef4444;
+            color: white;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4);
+            font-family: 'Orbitron', sans-serif;
+            transition: 0.3s;
+        }
+
+        .hidden { display: none; }
+
+        #notifications {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            color: white;
+            animation: slideIn 0.3s ease-out;
+            min-width: 250px;
+        }
+
+        .toast.error { border-left-color: #ef4444; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <div class="top-bar">
+        <div class="user-stats">
+            <div class="stat-item">
+                <i class="fas fa-star"></i>
+                <span id="myPoints">0</span> pts
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-layer-group"></i>
+                <span id="myArea">0</span> m²
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/leaderboard"><i class="fas fa-trophy"></i></a>
+            <a href="/profile"><i class="fas fa-user-circle"></i></a>
+            <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </div>
+
+    <div class="game-controls">
+        <button id="startBtn" class="primary-btn">
+            <i class="fas fa-play"></i> START RUN
+        </button>
+        <button id="stopBtn" class="danger-btn hidden">
+            <i class="fas fa-stop"></i> STOP RUN
+        </button>
+    </div>
+
+    <div id="notifications"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+
+
+</body>
+</html>
